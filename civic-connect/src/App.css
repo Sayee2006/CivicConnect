@@ -1,0 +1,1020 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* =====================================
+   PAGE
+===================================== */
+
+.login-page {
+  width: 100%;
+  min-height: 100dvh;
+
+  position: relative;
+  overflow: hidden;
+
+  background: #f7f8e9;
+  color: #45697b;
+
+  text-align: center;
+}
+
+/* =====================================
+   BRAND
+===================================== */
+
+.brand {
+  position: relative;
+  z-index: 10;
+
+  text-align: center;
+
+  padding-top: 17vh;
+
+  margin-bottom: 6vh;
+}
+
+.brand h1 {
+  margin: 0;
+
+  font-size: clamp(55px, 6vw, 78px);
+
+  line-height: 1;
+
+  letter-spacing: -3px;
+
+  font-weight: 700;
+}
+
+.civic {
+  color: #245b78;
+}
+
+.connect {
+  color: #28733d;
+}
+
+.brand p {
+  margin: 12px 0 0;
+
+  color: #78909c;
+
+  font-size: clamp(20px, 2vw, 29px);
+
+  font-weight: 400;
+}
+
+/* Logo leaves */
+
+.brand-leaves {
+  height: 0;
+
+  position: relative;
+
+  top: -12px;
+}
+
+.small-blue-leaf {
+  display: inline-block;
+
+  width: 23px;
+  height: 13px;
+
+  background: #2581b7;
+
+  border-radius: 100% 0 100% 0;
+
+  transform: rotate(45deg);
+
+  position: relative;
+
+  left: -8px;
+}
+
+.small-green-leaf {
+  display: inline-block;
+
+  width: 32px;
+  height: 17px;
+
+  background: #2d8145;
+
+  border-radius: 100% 0 100% 0;
+
+  transform: rotate(-55deg);
+
+  position: relative;
+
+  left: -2px;
+  top: -6px;
+}
+
+/* =====================================
+   LOGIN CARD
+===================================== */
+
+.login-card {
+  position: relative;
+
+  z-index: 10;
+
+  width: min(715px, 70vw);
+
+  margin-left: auto;
+  margin-right: auto;
+
+  padding: 58px 58px 48px;
+
+  background: rgba(255, 255, 255, 0.93);
+
+  border-radius: 40px;
+
+  border: 1px solid rgba(218, 226, 218, 0.8);
+
+  box-shadow:
+    0 18px 45px rgba(72, 93, 76, 0.10);
+}
+
+.login-card {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+/* =====================================
+   CARD DECORATIONS
+===================================== */
+
+.card-decoration {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 135px;
+  height: 135px;
+
+  background: #dcebdc;
+
+  border-radius: 40px 0 100% 0;
+
+  z-index: -1;
+}
+
+.bottom-card-decoration {
+  position: absolute;
+
+  right: 0;
+  bottom: 0;
+
+  width: 125px;
+  height: 125px;
+
+  background: #d9edf4;
+
+  border-radius: 100% 0 40px 0;
+
+  z-index: -1;
+}
+
+/* =====================================
+   ROLE TOGGLE
+===================================== */
+
+.role-toggle {
+  width: 100%;
+
+  height: 74px;
+
+  border: 2px solid #d4e1e6;
+
+  border-radius: 45px;
+
+  display: flex;
+
+  overflow: hidden;
+
+  margin-bottom: 52px;
+}
+
+.role-toggle button {
+  width: 50%;
+
+  border: none;
+
+  background: transparent;
+
+  color: #577386;
+
+  font-size: 22px;
+
+  font-weight: 600;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 17px;
+
+  cursor: pointer;
+
+  transition: 0.2s;
+}
+
+.role-toggle button.active {
+  background: #2d84bd;
+
+  color: white;
+
+  border-radius: 45px;
+}
+
+.citizen-icon,
+.municipal-icon {
+  font-size: 30px;
+}
+
+/* =====================================
+   INPUT
+===================================== */
+
+.input-wrapper {
+  margin-bottom: 27px;
+}
+
+.input-box {
+  width: 100%;
+
+  height: 82px;
+
+  border: 2px solid #d5e2e7;
+
+  border-radius: 45px;
+
+  display: flex;
+
+  align-items: center;
+
+  padding: 0 27px;
+
+  background: rgba(255, 255, 255, 0.7);
+
+  transition: 0.2s;
+}
+
+.input-box:focus-within {
+  border-color: #4b98c4;
+
+  box-shadow:
+    0 0 0 4px rgba(75, 152, 196, 0.08);
+}
+
+.input-icon {
+  width: 45px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  color: #47758c;
+
+  font-size: 31px;
+}
+
+.password-icon {
+  font-size: 28px;
+}
+
+.input-box input {
+  flex: 1;
+
+  min-width: 0;
+
+  height: 100%;
+
+  border: none;
+
+  outline: none;
+
+  background: transparent;
+
+  padding: 0 13px;
+
+  font-size: 20px;
+
+  color: #45697b;
+}
+
+.input-box input::placeholder {
+  color: #8498a0;
+}
+
+/* =====================================
+   PASSWORD EYE
+===================================== */
+
+.eye-button {
+  border: none;
+
+  background: transparent;
+
+  color: #47758c;
+
+  font-size: 28px;
+
+  cursor: pointer;
+}
+
+/* =====================================
+   ERROR
+===================================== */
+
+.error {
+  margin: 7px 15px 0;
+
+  color: #c54a42;
+
+  font-size: 13px;
+}
+
+/* =====================================
+   LOGIN
+===================================== */
+
+.login-button {
+  width: 100%;
+
+  height: 78px;
+
+  border: none;
+
+  border-radius: 45px;
+
+  background: #2d84bd;
+
+  color: white;
+
+  font-size: 25px;
+
+  font-weight: 600;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 20px;
+
+  cursor: pointer;
+
+  transition: 0.2s;
+
+  box-shadow:
+    0 8px 20px rgba(45, 132, 189, 0.15);
+}
+
+.login-button:hover {
+  background: #2675a8;
+
+  transform: translateY(-2px);
+}
+
+.arrow {
+  font-size: 36px;
+
+  font-weight: 300;
+}
+
+/* =====================================
+   SIGN UP
+===================================== */
+
+.signup {
+  margin: 36px 0 0;
+
+  text-align: center;
+
+  color: #82939a;
+
+  font-size: 20px;
+}
+
+.signup button {
+  border: none;
+
+  background: transparent;
+
+  color: #2877a8;
+
+  font-size: 20px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  margin-left: 5px;
+}
+
+/* =====================================
+   TOP LEFT LEAVES
+===================================== */
+
+.top-decoration {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 330px;
+  height: 250px;
+
+  z-index: 2;
+
+  pointer-events: none;
+}
+
+.branch {
+  position: absolute;
+
+  width: 300px;
+  height: 2px;
+
+  top: 100px;
+  left: -40px;
+
+  background: #8ba99a;
+
+  transform: rotate(-40deg);
+}
+
+.leaf {
+  position: absolute;
+
+  width: 70px;
+  height: 28px;
+
+  background: #7fa68f;
+
+  border-radius: 100% 0 100% 0;
+}
+
+.leaf1 {
+  top: 55px;
+  left: 35px;
+
+  transform: rotate(-55deg);
+}
+
+.leaf2 {
+  top: 78px;
+  left: 85px;
+
+  transform: rotate(25deg);
+}
+
+.leaf3 {
+  top: 105px;
+  left: 30px;
+
+  transform: rotate(20deg);
+}
+
+.leaf4 {
+  top: 132px;
+  left: 82px;
+
+  transform: rotate(-40deg);
+}
+
+/* =====================================
+   RIGHT DECORATION
+===================================== */
+
+.right-leaf {
+  position: absolute;
+
+  z-index: 4;
+
+  right: 9%;
+
+  top: 32%;
+
+  width: 50px;
+  height: 70px;
+}
+
+.right-leaf span {
+  position: absolute;
+
+  width: 38px;
+  height: 16px;
+
+  border: 3px solid #679274;
+
+  border-left: none;
+
+  border-bottom: none;
+
+  border-radius: 100% 0 100% 0;
+
+  transform: rotate(-45deg);
+}
+
+.right-leaf span:first-child {
+  top: 5px;
+  left: 0;
+}
+
+.right-leaf span:last-child {
+  top: 28px;
+  left: 17px;
+
+  transform: rotate(25deg);
+}
+
+/* =====================================
+   CITY
+===================================== */
+
+.city {
+  position: absolute;
+
+  left: 0;
+  bottom: 0;
+
+  width: 100%;
+
+  height: 145px;
+
+  z-index: 3;
+
+  pointer-events: none;
+}
+
+/* =====================================
+   BUILDINGS
+===================================== */
+
+.building {
+  position: absolute;
+
+  bottom: 38px;
+
+  background: #a7d0da;
+
+  opacity: 0.7;
+}
+
+.b1 {
+  left: 2%;
+
+  width: 45px;
+  height: 85px;
+}
+
+.b2 {
+  left: 9%;
+
+  width: 38px;
+  height: 55px;
+}
+
+.b3 {
+  left: 15%;
+
+  width: 58px;
+  height: 72px;
+}
+
+.b4 {
+  left: 24%;
+
+  width: 42px;
+  height: 95px;
+}
+
+.b5 {
+  right: 24%;
+
+  width: 55px;
+  height: 70px;
+}
+
+.b6 {
+  right: 14%;
+
+  width: 43px;
+  height: 95px;
+}
+
+.b7 {
+  right: 4%;
+
+  width: 55px;
+  height: 67px;
+}
+
+/* =====================================
+   MAIN BUILDING
+===================================== */
+
+.main-building {
+  position: absolute;
+
+  bottom: 38px;
+
+  left: 22%;
+
+  width: 95px;
+
+  height: 85px;
+
+  background: #a7d0da;
+
+  opacity: 0.75;
+}
+
+.dome {
+  position: absolute;
+
+  top: -32px;
+
+  left: 7px;
+
+  width: 81px;
+
+  height: 65px;
+
+  border-radius: 50% 50% 0 0;
+
+  background: #a7d0da;
+}
+
+.tower {
+  position: absolute;
+
+  top: -50px;
+
+  left: 42px;
+
+  width: 10px;
+
+  height: 20px;
+
+  background: #a7d0da;
+}
+
+/* =====================================
+   TREES
+===================================== */
+
+.trees {
+  position: absolute;
+
+  bottom: 7px;
+
+  width: 100%;
+
+  display: flex;
+
+  justify-content: space-around;
+
+  color: #7da994;
+
+  font-size: 65px;
+
+  opacity: 0.8;
+}
+
+/* =====================================
+   WATER
+===================================== */
+
+.water {
+  position: absolute;
+
+  bottom: 0;
+
+  width: 100%;
+
+  height: 28px;
+
+  background: #b5dfe1;
+
+  opacity: 0.75;
+}
+
+.bridge {
+  width: 230px;
+
+  height: 17px;
+
+  position: absolute;
+
+  left: 42%;
+
+  top: -3px;
+
+  border-bottom: 5px solid #8dbfc5;
+
+  border-radius: 50%;
+}
+
+/* =====================================
+   BOTTOM RIGHT LEAVES
+===================================== */
+
+.bottom-right-leaves {
+  position: absolute;
+
+  right: -15px;
+  bottom: -5px;
+
+  width: 110px;
+  height: 160px;
+
+  z-index: 5;
+}
+
+.bottom-right-leaves span {
+  position: absolute;
+
+  width: 70px;
+  height: 28px;
+
+  background: #6f9b80;
+
+  border-radius: 100% 0 100% 0;
+}
+
+.bottom-right-leaves span:nth-child(1) {
+  right: 5px;
+  bottom: 65px;
+
+  transform: rotate(45deg);
+}
+
+.bottom-right-leaves span:nth-child(2) {
+  right: 25px;
+  bottom: 30px;
+
+  transform: rotate(-20deg);
+}
+
+.bottom-right-leaves span:nth-child(3) {
+  right: -5px;
+  bottom: 5px;
+
+  transform: rotate(55deg);
+}
+
+/* =====================================
+   LAPTOP
+===================================== */
+
+@media (max-height: 800px) and (min-width: 701px) {
+
+  .brand {
+    padding-top: 7vh;
+
+    margin-bottom: 4vh;
+  }
+
+  .brand h1 {
+    font-size: 55px;
+  }
+
+  .brand p {
+    font-size: 19px;
+  }
+
+  .login-card {
+    width: 500px;
+
+    padding: 35px 35px 28px;
+  }
+
+  .role-toggle {
+    height: 58px;
+
+    margin-bottom: 25px;
+  }
+
+  .role-toggle button {
+    font-size: 17px;
+  }
+
+  .input-box {
+    height: 58px;
+  }
+
+  .input-box input {
+    font-size: 16px;
+  }
+
+  .login-button {
+    height: 58px;
+
+    font-size: 19px;
+  }
+
+  .signup {
+    font-size: 15px;
+
+    margin-top: 20px;
+  }
+
+  .signup button {
+    font-size: 15px;
+  }
+
+  .city {
+    height: 100px;
+  }
+}
+
+/* =====================================
+   PHONE
+===================================== */
+
+@media (max-width: 600px) {
+
+  .login-page {
+    min-height: 100dvh;
+
+    overflow-y: auto;
+  }
+
+  .brand {
+    padding-top: 9vh;
+
+    margin-bottom: 5vh;
+  }
+
+  .brand h1 {
+    font-size: 43px;
+
+    letter-spacing: -1.5px;
+  }
+
+  .brand p {
+    font-size: 16px;
+  }
+
+  .login-card {
+    width: calc(100% - 32px);
+
+    max-width: 385px;
+
+    padding: 30px 22px 25px;
+
+    border-radius: 28px;
+  }
+
+  .role-toggle {
+    height: 55px;
+
+    margin-bottom: 28px;
+  }
+
+  .role-toggle button {
+    font-size: 15px;
+
+    gap: 7px;
+  }
+
+  .citizen-icon,
+  .municipal-icon {
+    font-size: 21px;
+  }
+
+  .input-box {
+    height: 58px;
+
+    padding: 0 15px;
+  }
+
+  .input-icon {
+    font-size: 22px;
+
+    width: 30px;
+  }
+
+  .input-box input {
+    font-size: 15px;
+
+    padding: 0 8px;
+  }
+
+  .eye-button {
+    font-size: 21px;
+  }
+
+  .login-button {
+    height: 58px;
+
+    font-size: 18px;
+  }
+
+  .arrow {
+    font-size: 27px;
+  }
+
+  .signup {
+    font-size: 14px;
+
+    margin-top: 22px;
+  }
+
+  .signup button {
+    font-size: 14px;
+  }
+
+  .top-decoration {
+    transform: scale(0.65);
+
+    transform-origin: top left;
+  }
+
+  .right-leaf {
+    right: 10px;
+
+    top: 38%;
+
+    transform: scale(0.7);
+  }
+
+  .city {
+    height: 95px;
+  }
+
+  .trees {
+    font-size: 40px;
+  }
+
+  .bottom-right-leaves {
+    transform: scale(0.7);
+
+    transform-origin: bottom right;
+  }
+}
+
+/* =====================================
+   SMALL PHONE
+===================================== */
+
+@media (max-width: 380px) {
+
+  .brand {
+    padding-top: 7vh;
+
+    margin-bottom: 4vh;
+  }
+
+  .brand h1 {
+    font-size: 36px;
+  }
+
+  .brand p {
+    font-size: 13px;
+  }
+
+  .login-card {
+    padding: 24px 17px 20px;
+  }
+
+  .role-toggle {
+    height: 48px;
+
+    margin-bottom: 22px;
+  }
+
+  .role-toggle button {
+    font-size: 13px;
+  }
+
+  .input-box {
+    height: 51px;
+  }
+
+  .login-button {
+    height: 51px;
+  }
+  
+}
