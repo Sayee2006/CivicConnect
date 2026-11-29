@@ -24,7 +24,10 @@ from schemas import (
     AnnouncementUpdate,
     AnnouncementResponse,
 )
-
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 app = FastAPI(title="CivicConnect API")
 
 UPLOAD_DIR = "uploads"
@@ -389,7 +392,7 @@ async def upload_image(
     return {
         "message": "Image uploaded and validated successfully",
         "filename": unique_filename,
-        "url": f"http://127.0.0.1:8000/uploads/{unique_filename}",
+        "url": f"{BACKEND_URL}/uploads/{unique_filename}",
         "validation": result,
     }
 
