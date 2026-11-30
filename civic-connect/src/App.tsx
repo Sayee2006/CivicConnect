@@ -19,6 +19,7 @@ import {
   githubProvider,
 } from "./lib/firebase";
 import axios from "axios";
+import api from "./api";
 
 declare global {
   interface Window {
@@ -436,8 +437,8 @@ function App() {
           // ==========================================================
 
           try {
-            const syncResponse = await axios.post(
-              "http://127.0.0.1:8000/users/sync",
+            const syncResponse = await api.post(
+              "/users/sync",
               {
                 firebase_uid: currentUser.uid,
                 email: currentUser.email || "",
@@ -453,8 +454,8 @@ function App() {
               String(databaseUserId)
             );
 
-            const response = await axios.get(
-              `http://127.0.0.1:8000/complaints/user/${databaseUserId}`
+            const response = await api.get(
+              `/complaints/user/${databaseUserId}`
             );
 
             const databaseComplaints: Complaint[] =
@@ -681,9 +682,15 @@ function App() {
     if (!coords) return;
     try {
       const response = await axios.get(
-        "http://127.0.0.1:8000/complaints/nearby",
-        { params: { lat: coords.latitude, lng: coords.longitude, radius: 1000 } }
-      );
+  "https://civicconnect-uasb.onrender.com/complaints/nearby",
+  {
+    params: {
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      radius_km: 1
+    }
+  }
+); 
       setNearbyComplaints(
         response.data.map((item: any) => ({
           id: String(item.complaint_id),
@@ -1188,8 +1195,8 @@ function App() {
       form.append("category", reportCategory);
       form.append("file", file);
 
-      const response = await axios.post(
-        "http://127.0.0.1:8000/validate-photo",
+      const response = await api.post(
+        "/validate-photo",
         form
       );
 
@@ -1250,8 +1257,8 @@ function App() {
     imageFormData.append("file", reportImage);
     imageFormData.append("category", reportCategory);
 
-    const imageResponse = await axios.post(
-      "http://127.0.0.1:8000/upload-image",
+    const imageResponse = await api.post(
+      "/upload-image",
       imageFormData
     );
 
@@ -1275,8 +1282,8 @@ function App() {
 
     const postgresUserIdForComplaint = postgresUserId;
 
-    const response = await axios.post(
-      "http://127.0.0.1:8000/complaints",
+    const response = await api.post(
+      "/complaints",
       {
         user_id: postgresUserIdForComplaint,
 
@@ -1399,8 +1406,8 @@ const loadMunicipalComplaints = async () => {
   try {
     setMunicipalLoading(true);
 
-    const response = await axios.get(
-      "http://127.0.0.1:8000/complaints"
+    const response = await api.get(
+      "/complaints"
     );
 
     const databaseComplaints: Complaint[] = response.data.map(
@@ -1436,8 +1443,8 @@ const loadMunicipalComplaints = async () => {
 
 const loadAnnouncements = async () => {
   try {
-    const response = await axios.get(
-      "http://127.0.0.1:8000/announcements"
+    const response = await api.get(
+      "/announcements"
     );
     setAnnouncements(
       response.data.map((item: any) => ({
@@ -1460,8 +1467,8 @@ const updateComplaintStatus = async (
   progressDescription = ""
 ) => {
   try {
-    const response = await axios.patch(
-      `http://127.0.0.1:8000/complaints/${complaintId}`,
+    const response = await api.patch(
+      `/complaints/${complaintId}`,
       {
         status: newStatus,
         action_taken: progressDescription,
@@ -1510,7 +1517,7 @@ const createAnnouncement = async (
   try {
     // Save the update in PostgreSQL and associate it with the signed-in
     // municipal Firebase account when the backend schema supports it.
-    await axios.post("http://127.0.0.1:8000/announcements", {
+    await api.post("/announcements", {
       title,
       description,
       area,
@@ -1530,8 +1537,8 @@ const editAnnouncement = async (
   area: string
 ) => {
   try {
-    await axios.patch(
-      `http://127.0.0.1:8000/announcements/${announcementId}`,
+    await api.patch(
+      `/announcements/${announcementId}`,
       { title, description, area }
     );
     await loadAnnouncements();
@@ -1543,8 +1550,8 @@ const editAnnouncement = async (
 
 const deleteAnnouncement = async (announcementId: number) => {
   try {
-    await axios.delete(
-      `http://127.0.0.1:8000/announcements/${announcementId}`
+    await api.delete(
+      `/announcements/${announcementId}`
     );
     await loadAnnouncements();
   } catch (error) {
@@ -1583,8 +1590,8 @@ useEffect(() => {
   let cancelled = false;
   const refreshCitizenComplaints = async () => {
     try {
-      const response = await axios.get(
-        `http://127.0.0.1:8000/complaints/user/${postgresUserId}`
+      const response = await api.get(
+        `/complaints/user/${postgresUserId}`
       );
       if (cancelled) return;
 
@@ -1640,8 +1647,8 @@ useEffect(() => {
 
   const refreshCitizenAnnouncements = async () => {
     try {
-      const response = await axios.get(
-        "http://127.0.0.1:8000/announcements",
+      const response = await api.get(
+        "/announcements",
         { headers: { "Cache-Control": "no-cache" } }
       );
 
@@ -4633,7 +4640,7 @@ function HelpCenterPage({
 
     try {
       setSubmitting(true);
-      await axios.post("http://127.0.0.1:8000/help-requests", {
+      await api.post("/help-requests", {
         user_id: postgresUserId,
         name: user?.displayName || "Citizen",
         email: user?.email || "",
