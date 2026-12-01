@@ -4,6 +4,13 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 import io
+import json
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv()
 
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,10 +43,7 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://civicconnect-frontend-fqk0.onrender.com",
-        "http://localhost:5173",
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -191,172 +195,208 @@ def sync_user(payload: dict, db: Session = Depends(get_db)):
 # SERVER-SIDE CIVIC PHOTO VALIDATION
 # ------------------------------------------------------------
 
-_IMAGE_CLASSIFIER = None
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
-PHOTO_PROMPTS = {
-    "garbage": (
-        [
-            "garbage and litter scattered in a public area",
-            "an overflowing public rubbish bin",
-            "a pile of household waste dumped on a street",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "a clean street without rubbish",
-            "a normal indoor room",
-        ],
-    ),
-    "pothole": (
-        [
-            "a pothole in a road",
-            "broken or damaged road pavement",
-            "a cracked street surface with a pothole",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "a smooth road without damage",
-            "a normal indoor room",
-        ],
-    ),
-    "streetlight": (
-        [
-            "a broken or damaged streetlight in a public street",
-            "a damaged street lamp or exposed streetlight wiring",
-            "a streetlight fixture that is broken",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "a properly functioning streetlight",
-            "a normal indoor room",
-        ],
-    ),
-    "water": (
-        [
-            "a leaking public water pipe",
-            "water leaking from a broken pipe in a street",
-            "a burst water supply pipe causing water leakage",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "a dry street with no water leakage",
-            "a lake or river with no damaged water infrastructure",
-        ],
-    ),
-    "drainage": (
-        [
-            "a blocked or overflowing public drain",
-            "an open sewage drain or damaged drainage system",
-            "a clogged street drain with dirty wastewater",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "a clean drain without a visible issue",
-            "a normal indoor room",
-        ],
-    ),
-    "other": (
-        [
-            "damaged public infrastructure that needs a civic repair",
-            "a broken public bench or damaged footpath",
-            "a damaged public facility needing municipal maintenance",
-        ],
-        [
-            "a selfie or portrait of a person",
-            "a pet or animal photograph",
-            "food served on a plate",
-            "a document, screenshot, or text-only image",
-            "an ordinary indoor room",
-            "a scenic landscape without a visible civic issue",
-        ],
-    ),
+# Accept the canonical values used by the backend as well as common labels
+# that may be sent by the CivicConnect frontend.
+CATEGORY_ALIASES = {
+    "garbage": "garbage",
+    "waste": "garbage",
+    "garbage waste": "garbage",
+    "garbage and waste": "garbage",
+    "waste management": "garbage",
+    "litter": "garbage",
+    "pothole": "pothole",
+    "road damage": "pothole",
+    "damaged road": "pothole",
+    "streetlight": "streetlight",
+    "street light": "streetlight",
+    "street lights": "streetlight",
+    "water": "water",
+    "water leakage": "water",
+    "water leak": "water",
+    "drainage": "drainage",
+    "drain": "drainage",
+    "sewage": "drainage",
+    "other": "other",
 }
+
+VALID_CATEGORIES = {"garbage", "pothole", "streetlight", "water", "drainage", "other"}
+
+
+def normalize_civic_category(category: str) -> str:
+    """Map frontend category labels to the backend's canonical categories."""
+    value = str(category or "").strip().lower()
+    value = value.replace("&", " and ").replace("_", " ").replace("-", " ")
+    value = " ".join(value.split())
+    return CATEGORY_ALIASES.get(value, value)
 
 
 def classify_civic_photo(raw: bytes, category: str) -> dict:
-    """Validate image bytes and compare them against civic/non-civic prompts.
+    """Validate an uploaded image and analyze it with Gemini vision.
 
-    Fail-closed behavior is intentional: if the model is unavailable the image
-    is not approved for complaint submission.
+    The Gemini API is called by the backend. The API key must never be exposed
+    in the frontend. This is an AI screening aid, not a guarantee of accuracy.
     """
-    global _IMAGE_CLASSIFIER
-
     if not raw:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+
     if len(raw) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Images must be 10 MB or smaller.")
 
-    category_key = str(category or "").strip().lower()
-    if category_key not in PHOTO_PROMPTS:
-        raise HTTPException(status_code=400, detail="Select a valid civic complaint category.")
+    category_key = normalize_civic_category(category)
+    if category_key not in VALID_CATEGORIES:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Select a valid civic complaint category. Supported categories: "
+                "garbage, pothole, streetlight, water, drainage, other."
+            ),
+        )
 
+    # Verify the image bytes and determine their actual MIME type.
     try:
-        from PIL import Image, UnidentifiedImageError
+        from PIL import Image
+
         image = Image.open(io.BytesIO(raw))
+        image_format = (image.format or "").upper()
         image.verify()
-        image = Image.open(io.BytesIO(raw)).convert("RGB")
+
+        mime_type_by_format = {
+            "JPEG": "image/jpeg",
+            "PNG": "image/png",
+            "WEBP": "image/webp",
+        }
+        mime_type = mime_type_by_format.get(image_format)
+        if mime_type is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Only JPG, JPEG and WEBP images are supported for AI analysis.",
+            )
+    except HTTPException:
+        raise
     except Exception:
-        raise HTTPException(status_code=400, detail="The file is not a readable image. Please take or select a valid photo.")
+        raise HTTPException(
+            status_code=400,
+            detail="The file is not a readable image. Please select a valid photo.",
+        )
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini API key is not configured on the backend.",
+        )
+
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    prompt = f"""
+You are the image-screening assistant for CivicConnect, a civic complaint app.
+Analyze the attached photograph and determine whether it visibly shows a
+civic issue matching the citizen-selected category: {category_key}.
+
+Allowed detected_category values: garbage, pothole, streetlight, water,
+drainage, other, none.
+
+Return one JSON object with exactly these fields:
+{{
+  "is_civic_issue": true,
+  "detected_category": "garbage",
+  "description": "A concise factual description of what is visible.",
+  "evidence": [
+    "A specific visible observation from the photograph.",
+    "Another specific visible observation, if present."
+  ]
+}}
+
+Rules:
+- Only report objects and conditions that are visibly supported by the photo.
+- Do not infer the location, owner, cause, duration, or legality of the scene.
+- Do not call a site illegal based only on its appearance.
+- If no civic issue is clearly visible, set is_civic_issue to false,
+  detected_category to "none", and evidence to an empty array.
+- Use "other" only when a civic issue is visible but does not fit the
+  specific categories above.
+- Do not approve a photo if its detected category does not match the
+  citizen-selected category.
+- Keep the description concise and evidence factual.
+"""
 
     try:
-        from transformers import pipeline
-        if _IMAGE_CLASSIFIER is None:
-            _IMAGE_CLASSIFIER = pipeline(
-                "zero-shot-image-classification",
-                model="openai/clip-vit-base-patch32",
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=model_name,
+            contents=[
+                types.Part.from_bytes(data=raw, mime_type=mime_type),
+                prompt,
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.1,
+            ),
+        )
+
+        response_text = response.text
+        if not response_text:
+            raise ValueError("Gemini returned an empty response.")
+
+        analysis = json.loads(response_text)
+        if not isinstance(analysis, dict):
+            raise ValueError("Gemini response was not a JSON object.")
+
+        detected_category = normalize_civic_category(
+            analysis.get("detected_category", "none")
+        )
+        description = str(analysis.get("description", "")).strip()
+        evidence_value = analysis.get("evidence", [])
+        if not isinstance(evidence_value, list):
+            evidence_value = []
+        evidence = [str(item).strip() for item in evidence_value if str(item).strip()]
+        is_civic_issue = analysis.get("is_civic_issue") is True
+
+        valid = (
+            is_civic_issue
+            and detected_category in VALID_CATEGORIES
+            and detected_category == category_key
+            and bool(description)
+            and bool(evidence)
+        )
+
+        if valid:
+            detail = description
+        elif is_civic_issue and detected_category != category_key:
+            detail = (
+                f"The image appears to show {detected_category}, but the selected "
+                f"category is {category_key}. Please select the matching category "
+                "or upload a relevant photo."
+            )
+        else:
+            detail = (
+                f"This image does not clearly show a {category_key} issue. "
+                "Please upload a relevant photo."
             )
 
-        positive_prompts, negative_prompts = PHOTO_PROMPTS[category_key]
-        labels = positive_prompts + negative_prompts
-        scores = _IMAGE_CLASSIFIER(image, candidate_labels=labels)
-        score_by_label = {item["label"]: float(item["score"]) for item in scores}
-        best_positive = max(positive_prompts, key=lambda label: score_by_label.get(label, 0.0))
-        best_negative = max(negative_prompts, key=lambda label: score_by_label.get(label, 0.0))
-        positive_score = score_by_label.get(best_positive, 0.0)
-        negative_score = score_by_label.get(best_negative, 0.0)
-        best_label = scores[0]["label"] if scores else ""
-
-        # Conservative thresholds reject obvious unrelated images. This is an
-        # AI screening layer, not a guarantee of perfect classification.
-        valid = (
-            best_label in positive_prompts
-            and positive_score >= 0.30
-            and positive_score - negative_score >= 0.06
-        )
         return {
             "valid": bool(valid),
-            "category": category,
-            "score": round(positive_score, 3),
-            "detail": (
-                f"Photo accepted for {category}."
-                if valid
-                else f"This image does not clearly show a {category} issue. Please take a relevant photo."
-            ),
+            "category": category_key,
+            "detected_category": detected_category,
+            "score": None,
+            "detail": detail,
+            "description": description,
+            "evidence": evidence,
         }
+
     except HTTPException:
         raise
     except Exception as exc:
-        print("AI photo validation error:", repr(exc))
+        # Keep the detailed error in server logs; do not expose API credentials.
+        print("Gemini image validation error:", repr(exc))
         raise HTTPException(
             status_code=503,
-            detail="AI photo validation is unavailable. The photo has not been accepted; check backend dependencies and internet access.",
+            detail=(
+                "Gemini image analysis is unavailable. Check the backend API key, "
+                "configured model name, API quota and server logs."
+            ),
         )
-
 
 @app.post("/validate-photo")
 async def validate_photo(
