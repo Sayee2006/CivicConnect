@@ -55,6 +55,16 @@ interface FormErrors {
   confirmPassword?: string;
 }
 
+
+// Response returned by the FastAPI /validate-photo endpoint.
+// The current backend returns these four fields (CLIP-based validation).
+interface PhotoValidationResult {
+  valid: boolean;
+  category: string;
+  score: number;
+  detail: string;
+}
+
 interface Complaint {
   id: string;
   userId: string;
@@ -334,6 +344,8 @@ function App() {
 
   const [reportValidationMessage, setReportValidationMessage] =
     useState("");
+  const [photoAnalysis, setPhotoAnalysis] =
+    useState<PhotoValidationResult | null>(null);
  
 
 
@@ -1181,36 +1193,44 @@ function App() {
   // SUBMIT COMPLAINT
   // ==========================================================
 
- const validateSelectedPhoto = async (file: File | null): Promise<boolean> => {
+  const validateSelectedPhoto = async (file: File | null): Promise<boolean> => {
     if (!file) {
+      setPhotoAnalysis(null);
       setReportValidationMessage("Please take or select a photo of the civic issue.");
       return false;
     }
 
     try {
       setLoading(true);
-      setReportValidationMessage("Checking photo against the selected complaint category...");
+      setPhotoAnalysis(null);
+      setReportValidationMessage("AI is checking whether the photo matches the selected complaint category...");
 
       const form = new FormData();
-      form.append("category", reportCategory);
+      form.append("category", reportCategory.toLowerCase());
       form.append("file", file);
 
-      const response = await api.post(
-        "/validate-photo",
-        form
-      );
+      const response = await api.post<PhotoValidationResult>("/validate-photo", form);
+      const result = response.data;
+      const valid = result?.valid === true;
 
-      const valid = response.data?.valid === true;
+      setPhotoAnalysis({
+        valid,
+        category: result?.category || reportCategory.toLowerCase(),
+        score: Number(result?.score ?? 0),
+        detail: result?.detail || (valid ? "Photo accepted." : "The photo does not match the selected category."),
+      });
+
       setReportValidationMessage(
         valid
-          ? `✓ Photo accepted for ${reportCategory.toLowerCase()}.`
-          : (response.data?.detail || `This photo does not appear to show a ${reportCategory.toLowerCase()} issue. Please take a relevant photo.`)
+          ? `Photo accepted for ${reportCategory.toLowerCase()}.`
+          : (result?.detail || `This photo does not clearly show a ${reportCategory.toLowerCase()} issue. Please choose another photo.`)
       );
 
       if (!valid) setReportImage(null);
       return valid;
     } catch (error: any) {
       const message = error?.response?.data?.detail || "Photo validation failed. Please try again.";
+      setPhotoAnalysis(null);
       setReportValidationMessage(message);
       setReportImage(null);
       return false;
@@ -2314,7 +2334,12 @@ useEffect(() => {
           <ReportPage
             t={t}
             category={reportCategory}
-            setCategory={setReportCategory}
+            setCategory={(value) => {
+              setReportCategory(value);
+              setReportImage(null);
+              setPhotoAnalysis(null);
+              setReportValidationMessage("");
+            }}
             description={reportDescription}
             setDescription={
               setReportDescription
@@ -2324,8 +2349,15 @@ useEffect(() => {
               setReportLocation
             }
             image={reportImage}
-            setImage={setReportImage}
+            setImage={(file) => {
+              setReportImage(file);
+              if (!file) {
+                setPhotoAnalysis(null);
+                setReportValidationMessage("");
+              }
+            }}
             reportValidationMessage={reportValidationMessage}
+            photoAnalysis={photoAnalysis}
             loading={loading}
             onValidatePhoto={validateSelectedPhoto}
             onSubmit={submitComplaint}
@@ -3336,6 +3368,7 @@ function ReportPage({
   image,
   setImage,
   reportValidationMessage,
+  photoAnalysis,
   loading,
   onValidatePhoto,
   onSubmit,
@@ -3351,6 +3384,7 @@ function ReportPage({
   image: File | null;
   setImage: (file: File | null) => void;
   reportValidationMessage: string;
+  photoAnalysis: PhotoValidationResult | null;
   loading: boolean;
   onValidatePhoto: (file: File | null) => Promise<boolean>;
   onSubmit: () => void;
@@ -3958,6 +3992,35 @@ function ReportPage({
         <div className="mt-4 rounded-2xl border border-[#e5c9bf] bg-[#fff5f1] px-4 py-3 text-sm font-semibold text-[#a56f59]">
           {reportValidationMessage}
         </div>
+      )}
+
+      {photoAnalysis && (
+        <section className="mt-4 rounded-2xl border border-[#dce6dc] bg-[#f7faf7] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-bold text-[#294b3c]">AI Photo Analysis</h3>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+              photoAnalysis.valid
+                ? "bg-[#e4f3e8] text-[#287344]"
+                : "bg-[#fff0eb] text-[#a34f3b]"
+            }`}>
+              {photoAnalysis.valid ? "Relevant photo" : "Photo not accepted"}
+            </span>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl bg-white p-3">
+              <p className="text-xs text-[#78939d]">Selected category</p>
+              <p className="mt-1 font-semibold capitalize text-[#294b3c]">{photoAnalysis.category}</p>
+            </div>
+            <div className="rounded-xl bg-white p-3">
+              <p className="text-xs text-[#78939d]">AI match score</p>
+              <p className="mt-1 font-semibold text-[#294b3c]">{(photoAnalysis.score * 100).toFixed(1)}%</p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm leading-6 text-[#526b62]">{photoAnalysis.detail}</p>
+          <p className="mt-2 text-[11px] leading-5 text-[#78939d]">
+            AI screening is an aid and may make mistakes. Please check that the selected category and photo are correct.
+          </p>
+        </section>
       )}
 
       {/* LOCATION */}
